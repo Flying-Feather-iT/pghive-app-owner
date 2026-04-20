@@ -52,11 +52,17 @@ class AppRouter {
       final isPublicRoute = isLogin || isSignup || isSplash;
 
       // --- 1. Loading / Initial State ---
-      if (authState is AuthInitial || authState is AuthLoading) {
-        // Force redirect to splash if not already there to ensure the user sees the splash screen
+      if (authState is AuthInitial) {
+        // Only force redirect to splash on app start (AuthInitial)
         if (!isSplash) {
           return AppRoutes.splash.path;
         }
+        return null; // Stay on splash
+      }
+
+      // If we are currently loading (like after clicking login), do not redirect.
+      // Let the UI handle the loading spinner in place.
+      if (authState is AuthLoading) {
         return null;
       }
 

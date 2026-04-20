@@ -6,28 +6,27 @@ import 'package:pghive/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:pghive/features/auth/presentation/bloc/auth_event_state.dart';
 
 void main() {
-  runApp(const MyApp());
+  WidgetsFlutterBinding.ensureInitialized();
+  final authBloc = AuthBloc()..add(AuthCheckRequested());
+
+  runApp(BlocProvider.value(value: authBloc, child: MyApp(authBloc: authBloc)));
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  final AuthBloc authBloc;
+  const MyApp({super.key, required this.authBloc});
 
   @override
   Widget build(BuildContext context) {
-    // Create AuthBloc instance here (could be injected via GetIt)
-    final authBloc = AuthBloc()..add(AuthCheckRequested());
     final appRouter = AppRouter(authBloc);
 
-    return BlocProvider(
-      create: (context) => authBloc,
-      child: MaterialApp.router(
-        title: 'pghive',
-        theme: AppTheme.lightTheme,
-        darkTheme: AppTheme.darkTheme,
-        themeMode: ThemeMode.system,
-        routerConfig: appRouter.router,
-        debugShowCheckedModeBanner: false,
-      ),
+    return MaterialApp.router(
+      title: 'pghive',
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: ThemeMode.system,
+      routerConfig: appRouter.router,
+      debugShowCheckedModeBanner: false,
     );
   }
 }

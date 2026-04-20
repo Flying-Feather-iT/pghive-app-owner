@@ -1,11 +1,36 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../services/api_request_helper.dart';
 import 'auth_event_state.dart';
 
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
   AuthBloc() : super(AuthInitial()) {
     on<AuthCheckRequested>(_onAuthCheckRequested);
     on<AuthLoginRequested>(_onAuthLoginRequested);
+    on<AuthRegisterRequested>(_onAuthRegisterRequested);
     on<AuthLogoutRequested>(_onAuthLogoutRequested);
+  }
+
+  Future<void> _onAuthRegisterRequested(
+    AuthRegisterRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    emit(AuthLoading());
+    try {
+      final result = await ApiRequestHelper.register(
+        name: event.name,
+        email: event.email,
+        password: event.password,
+        mobile: event.mobile,
+        gender: event.gender,
+        city: event.city,
+        dob: event.dob,
+      );
+
+      final token = result['token'] ?? 'registered_user';
+      emit(AuthAuthenticated(token.toString()));
+    } catch (e) {
+      emit(AuthFailure(e.toString()));
+    }
   }
 
   Future<void> _onAuthCheckRequested(
@@ -13,8 +38,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     Emitter<AuthState> emit,
   ) async {
     emit(AuthLoading());
-    // Simulate an API call
-    await Future.delayed(const Duration(seconds: 2));
+    // Give the Splash Screen 3 seconds of screen time to be visible
+    await Future.delayed(const Duration(seconds: 3));
     // For now, assume user is not logged in initially
     emit(AuthUnauthenticated());
   }
@@ -23,19 +48,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     AuthLoginRequested event,
     Emitter<AuthState> emit,
   ) async {
-    emit(AuthLoading());
-    try {
-      // Simulate API call
-      await Future.delayed(const Duration(seconds: 2));
-      // Simulate successful login
-      if (event.email == 'test@example.com' && event.password == 'password') {
-        emit(const AuthAuthenticated('user_123'));
-      } else {
-        emit(const AuthFailure('Invalid credentials'));
-      }
-    } catch (e) {
-      emit(AuthFailure(e.toString()));
-    }
+    // Immediately authenticate for dummy mode
+    emit(const AuthAuthenticated('dummy_token'));
   }
 
   Future<void> _onAuthLogoutRequested(
