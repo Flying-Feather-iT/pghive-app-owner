@@ -19,31 +19,34 @@ class AuthLoginRequested extends AuthEvent {
 }
 
 class AuthRegisterRequested extends AuthEvent {
-  final String name;
   final String email;
   final String password;
-  final String mobile;
-  final String gender;
-  final String city;
-  final String dob;
+  final String contact;
 
   const AuthRegisterRequested({
-    required this.name,
     required this.email,
     required this.password,
-    required this.mobile,
-    required this.gender,
-    required this.city,
-    required this.dob,
+    required this.contact,
   });
 
   @override
-  List<Object> get props => [name, email, password, mobile, gender, city, dob];
+  List<Object> get props => [email, password, contact];
 }
+
 
 class AuthLogoutRequested extends AuthEvent {}
 
+class AuthForgotPasswordRequested extends AuthEvent {
+  final String email;
+
+  const AuthForgotPasswordRequested(this.email);
+
+  @override
+  List<Object> get props => [email];
+}
+
 // --- State ---
+
 
 abstract class AuthState extends Equatable {
   const AuthState();
@@ -74,3 +77,6 @@ class AuthFailure extends AuthState {
   @override
   List<Object> get props => [message];
 }
+
+class AuthForgotPasswordSuccess extends AuthState {}
+

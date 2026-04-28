@@ -10,11 +10,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:pghive/main.dart';
 import 'package:pghive/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:pghive/features/auth/data/repositories/auth_repository_impl.dart';
 
 void main() {
   testWidgets('Counter increments smoke test', (WidgetTester tester) async {
     // Build our app and trigger a frame.
-    await tester.pumpWidget(MyApp(authBloc: AuthBloc()));
+    await tester.pumpWidget(MyApp(authBloc: AuthBloc(authRepository: AuthRepositoryImpl())));
 
     // Verify that our counter starts at 0.
     expect(find.text('0'), findsOneWidget);

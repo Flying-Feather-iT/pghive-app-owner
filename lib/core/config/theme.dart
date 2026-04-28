@@ -23,6 +23,31 @@ class AppTheme {
         color: color,
         letterSpacing: -0.5,
       ),
+      displaySmall: TextStyle(
+        fontSize: 20,
+        fontWeight: FontWeight.bold,
+        color: color,
+      ),
+      headlineSmall: TextStyle(
+        fontSize: 20,
+        fontWeight: FontWeight.bold,
+        color: color,
+      ),
+      titleLarge: TextStyle(
+        fontSize: 18,
+        fontWeight: FontWeight.bold,
+        color: color,
+      ),
+      titleMedium: TextStyle(
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
+        color: color,
+      ),
+      titleSmall: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        color: color,
+      ),
       bodyLarge: TextStyle(fontSize: 16, color: color, height: 1.5),
       bodyMedium: TextStyle(fontSize: 14, color: color, height: 1.5),
     );
@@ -78,6 +103,8 @@ class AppTheme {
     colorScheme: const ColorScheme.light(
       primary: black,
       secondary: black,
+      secondaryContainer: Color(0xFFF5F5F5),
+      onSecondaryContainer: black,
       surface: white,
       error: errorColor,
     ),
@@ -95,6 +122,12 @@ class AppTheme {
     elevatedButtonTheme: _buildButtonTheme(black, white),
     inputDecorationTheme: _buildInputDecoration(grey, const Color(0xFFF5F5F5)),
     iconTheme: const IconThemeData(color: black),
+    bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+      backgroundColor: white,
+      selectedItemColor: black,
+      unselectedItemColor: Colors.grey,
+      type: BottomNavigationBarType.fixed,
+    ),
   );
 
   // --- Dark Theme ---
@@ -106,6 +139,8 @@ class AppTheme {
     colorScheme: const ColorScheme.dark(
       primary: white,
       secondary: white,
+      secondaryContainer: Color(0xFF1E1E1E),
+      onSecondaryContainer: white,
       surface: black,
       error: errorColor,
     ),
@@ -126,5 +161,11 @@ class AppTheme {
       const Color(0xFF1A1A1A),
     ),
     iconTheme: const IconThemeData(color: white),
+    bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+      backgroundColor: black,
+      selectedItemColor: white,
+      unselectedItemColor: Colors.grey,
+      type: BottomNavigationBarType.fixed,
+    ),
   );
 }

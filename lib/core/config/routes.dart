@@ -5,16 +5,23 @@ import 'package:pghive/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:pghive/features/auth/presentation/bloc/auth_event_state.dart';
 import 'package:pghive/features/auth/presentation/routes/login_routes.dart';
 import 'package:pghive/features/auth/presentation/routes/signup_routes.dart';
+import 'package:pghive/features/auth/presentation/routes/forgot_password_routes.dart';
 import 'package:pghive/features/home/presentation/routes/home_routes.dart';
+import 'package:pghive/features/home/presentation/routes/property_details_routes.dart';
 import 'package:pghive/features/splash/presentation/routes/splash_routes.dart';
+import 'package:pghive/features/profile/presentation/routes/profile_routes.dart';
 
 // --- Global Registry (Replaces the "part" directive pattern but keeps structure) ---
 class AppRoutes {
   static final splash = SplashRoutes.route;
   static final login = LoginRoutes.route;
   static final signup = SignupRoutes.route;
+  static final forgotPassword = ForgotPasswordRoutes.route;
   static final home = HomeRoutes.route;
+  static final propertyDetails = PropertyDetailsRoutes.route;
 }
+
+
 
 // --- Main Router Class ---
 class AppRouter {
@@ -44,12 +51,14 @@ class AppRouter {
       // Determine if the current route is protected or public
       final isLogin = currentPath == AppRoutes.login.path;
       final isSignup = currentPath == AppRoutes.signup.path;
+      final isForgotPassword = currentPath == AppRoutes.forgotPassword.path;
       final isSplash = currentPath == AppRoutes.splash.path;
 
       // Define what routes require authentication
       // In this model, we can check the path against our known protected routes
       // Or use a simpler logic: Any route NOT in (Splash, Login, Signup) is protected.
-      final isPublicRoute = isLogin || isSignup || isSplash;
+      final isPublicRoute = isLogin || isSignup || isSplash || isForgotPassword;
+
 
       // --- 1. Loading / Initial State ---
       if (authState is AuthInitial) {
@@ -101,9 +110,10 @@ class AppRouter {
       SplashRoutes.router(),
       LoginRoutes.router(),
       SignupRoutes.router(),
+      ForgotPasswordRoutes.router(),
       HomeRoutes.router(),
-      // Add more feature routes here:
-      // ProfileRoutes.router(),
+      PropertyDetailsRoutes.router(),
+      ProfileRoutes.router(),
     ],
   );
 }

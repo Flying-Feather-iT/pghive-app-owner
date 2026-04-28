@@ -4,12 +4,38 @@ import 'package:pghive/core/config/routes.dart';
 import 'package:pghive/core/config/theme.dart';
 import 'package:pghive/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:pghive/features/auth/presentation/bloc/auth_event_state.dart';
+import 'package:pghive/features/home/presentation/cubit/home_cubit.dart';
+import 'package:pghive/features/home/presentation/bloc/bottom_nav/bottom_nav_bloc.dart';
+import 'package:pghive/core/bloc/theme_cubit.dart';
+import 'package:pghive/features/profile/presentation/cubit/profile_cubit.dart';
+import 'package:pghive/features/auth/domain/repositories/auth_repository.dart';
+import 'package:pghive/features/auth/data/repositories/auth_repository_impl.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  final authBloc = AuthBloc()..add(AuthCheckRequested());
+  final AuthRepository authRepository = AuthRepositoryImpl();
+  final authBloc = AuthBloc(authRepository: authRepository)..add(AuthCheckRequested());
 
-  runApp(BlocProvider.value(value: authBloc, child: MyApp(authBloc: authBloc)));
+  runApp(
+    MultiBlocProvider(
+      providers: [
+        BlocProvider.value(value: authBloc),
+        BlocProvider<HomeCubit>(
+          create: (context) => HomeCubit()..loadProperties(),
+        ),
+        BlocProvider<BottomNavBloc>(
+          create: (context) => BottomNavBloc(),
+        ),
+        BlocProvider<ThemeCubit>(
+          create: (context) => ThemeCubit(),
+        ),
+        BlocProvider<ProfileCubit>(
+          create: (context) => ProfileCubit(),
+        ),
+      ],
+      child: MyApp(authBloc: authBloc),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -20,13 +46,17 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final appRouter = AppRouter(authBloc);
 
-    return MaterialApp.router(
-      title: 'pghive',
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.system,
-      routerConfig: appRouter.router,
-      debugShowCheckedModeBanner: false,
+    return BlocBuilder<ThemeCubit, ThemeMode>(
+      builder: (context, mode) {
+        return MaterialApp.router(
+          title: 'pghive',
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: mode,
+          routerConfig: appRouter.router,
+          debugShowCheckedModeBanner: false,
+        );
+      },
     );
   }
 }

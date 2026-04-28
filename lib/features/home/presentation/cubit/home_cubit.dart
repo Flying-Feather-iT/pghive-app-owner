@@ -31,9 +31,16 @@ class HomeError extends HomeState {
 
 // --- Cubit ---
 class HomeCubit extends Cubit<HomeState> {
+  final List<PropertyModel> _properties = [];
+
   HomeCubit() : super(HomeInitial());
 
   Future<void> loadProperties() async {
+    if (_properties.isNotEmpty) {
+      emit(HomeLoaded(List.from(_properties)));
+      return;
+    }
+
     emit(HomeLoading());
     try {
       await Future.delayed(const Duration(seconds: 1)); // Simulate API
@@ -46,6 +53,10 @@ class HomeCubit extends Cubit<HomeState> {
           area: 'Koramangala',
           city: 'Bengaluru',
           countryCode: 'IN',
+          price: 12000,
+          rating: 4.5,
+          imageUrl:
+              'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?q=80&w=2070&auto=format&fit=crop',
           emptyOnDate: '2026-03-15',
         ),
         const PropertyModel(
@@ -55,6 +66,10 @@ class HomeCubit extends Cubit<HomeState> {
           area: 'HSR Layout',
           city: 'Bengaluru',
           countryCode: 'IN',
+          price: 8500,
+          rating: 3.8,
+          imageUrl:
+              'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?q=80&w=2071&auto=format&fit=crop',
           emptyOnDate: '',
         ),
         const PropertyModel(
@@ -64,15 +79,23 @@ class HomeCubit extends Cubit<HomeState> {
           area: 'Andheri West',
           city: 'Mumbai',
           countryCode: 'IN',
+          price: 15000,
+          rating: 4.2,
+          imageUrl:
+              'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?q=80&w=1980&auto=format&fit=crop',
           emptyOnDate: '2026-04-01',
         ),
         const PropertyModel(
           id: 4,
-          name: 'Green View Accommodations',
+          name: 'Green View',
           status: 'empty',
           area: 'Vasant Kunj',
           city: 'New Delhi',
           countryCode: 'IN',
+          price: 9000,
+          rating: 4.0,
+          imageUrl:
+              'https://images.unsplash.com/photo-1493809842364-78817add7ffb?q=80&w=2070&auto=format&fit=crop',
           emptyOnDate: '',
         ),
         const PropertyModel(
@@ -82,13 +105,32 @@ class HomeCubit extends Cubit<HomeState> {
           area: 'Gachibowli',
           city: 'Hyderabad',
           countryCode: 'IN',
+          price: 11000,
+          rating: 4.7,
+          imageUrl:
+              'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?q=80&w=2070&auto=format&fit=crop',
           emptyOnDate: '2026-05-10',
         ),
       ];
 
-      emit(HomeLoaded(mockProperties));
+      _properties.addAll(mockProperties);
+      emit(HomeLoaded(List.from(_properties)));
     } catch (e) {
       emit(HomeError(e.toString()));
     }
   }
+
+  void updateProperty(PropertyModel updatedProperty) {
+    final index = _properties.indexWhere((p) => p.id == updatedProperty.id);
+    if (index != -1) {
+      _properties[index] = updatedProperty;
+      emit(HomeLoaded(List.from(_properties)));
+    }
+  }
+
+  void deleteProperty(int id) {
+    _properties.removeWhere((p) => p.id == id);
+    emit(HomeLoaded(List.from(_properties)));
+  }
 }
+
