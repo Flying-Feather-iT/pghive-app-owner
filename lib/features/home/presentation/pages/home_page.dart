@@ -5,7 +5,8 @@ import 'package:pghive/features/home/presentation/cubit/home_cubit.dart';
 
 import 'package:pghive/features/home/presentation/bloc/bottom_nav/bottom_nav_bloc.dart';
 import 'package:pghive/features/home/presentation/bloc/bottom_nav/bottom_nav_event_state.dart';
-import 'package:pghive/features/home/presentation/pages/add_pg_view.dart';
+import 'package:pghive/features/home/presentation/pages/add_property_view.dart';
+import 'package:pghive/features/units/presentation/pages/units_page.dart';
 import 'package:pghive/features/profile/presentation/pages/profile_page.dart';
 import 'package:pghive/features/history/presentation/pages/audit_log_page.dart';
 import 'package:pghive/features/home/domain/models/property_model.dart';
@@ -32,7 +33,8 @@ class HomeMainScreen extends StatelessWidget {
             index: state.currentIndex,
             children: const [
               HomeView(),
-              AddPGView(),
+              AddPropertyView(),
+              UnitsPage(),
               AuditLogPage(),
               ProfilePage(),
             ],
@@ -52,7 +54,12 @@ class HomeMainScreen extends StatelessWidget {
               BottomNavigationBarItem(
                 icon: Icon(Icons.add_circle_outline),
                 activeIcon: Icon(Icons.add_circle),
-                label: 'Add PG',
+                label: 'Add',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.meeting_room_outlined),
+                activeIcon: Icon(Icons.meeting_room),
+                label: 'Units',
               ),
               BottomNavigationBarItem(
                 icon: Icon(Icons.history_toggle_off_rounded),
@@ -146,6 +153,9 @@ class _HomeViewState extends State<HomeView> {
                             child: CircularProgressIndicator(),
                           );
                         } else if (state is HomeLoaded) {
+                          if (state.properties.isEmpty) {
+                            return _buildEmptyPropertyCard(context);
+                          }
                           return NotificationListener<ScrollNotification>(
                             onNotification: (notification) {
                               if (notification is ScrollUpdateNotification) {
@@ -273,7 +283,7 @@ class _HomeViewState extends State<HomeView> {
                             Text(
                               _swipeProgress >= 1.0
                                   ? 'Release to Add'
-                                  : 'Swipe more to Add PG',
+                                  : 'Swipe more to Add Property',
                               style: TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold,
@@ -300,34 +310,78 @@ class _HomeViewState extends State<HomeView> {
     }
   }
 
+  Widget _buildEmptyPropertyCard(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return GestureDetector(
+      onTap: () => context.read<BottomNavBloc>().add(const TabChanged(1)),
+      child: Container(
+        width: MediaQuery.of(context).size.width - 32,
+        margin: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(
+          color: isDark ? Colors.black : Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          border: isDark 
+            ? Border.all(color: Colors.white.withValues(alpha: 0.1)) 
+            : Border.all(color: Colors.grey.withValues(alpha: 0.2)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.add_business_rounded,
+              size: 64,
+              color: Theme.of(context).primaryColor.withValues(alpha: 0.5),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'No Properties Found',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Click here to add your first Property',
+              style: TextStyle(color: Colors.grey[600]),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildPropertyCard(BuildContext context, PropertyModel property) {
     final theme = Theme.of(context);
-    final isOccupied = property.status.toLowerCase() == 'occupied';
-    final statusColor = isOccupied ? Colors.orange : Colors.green;
+    final isDark = theme.brightness == Brightness.dark;
     final cardWidth = MediaQuery.of(context).size.width * 0.8;
     const double outerPadding = 10.0;
 
     return GestureDetector(
       onTap: () {
-        context.push('/property-details/${property.id}');
+        context.push('/property-details', extra: property);
       },
       child: Container(
         width: cardWidth,
         decoration: BoxDecoration(
-          color:
-              theme.brightness == Brightness.dark ? Colors.black : Colors.white,
+          color: isDark ? Colors.black : Colors.white,
           borderRadius: BorderRadius.circular(24),
-          border:
-              theme.brightness == Brightness.dark
-                  ? Border.all(
-                    color: Colors.white.withValues(alpha: 0.1),
-                    width: 1,
-                  )
-                  : null,
+          border: isDark
+              ? Border.all(
+                  color: Colors.white.withValues(alpha: 0.1),
+                  width: 1,
+                )
+              : null,
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(
-                alpha: theme.brightness == Brightness.dark ? 0.3 : 0.08,
+                alpha: isDark ? 0.3 : 0.08,
               ),
               blurRadius: 15,
               offset: const Offset(0, 8),
@@ -339,58 +393,27 @@ class _HomeViewState extends State<HomeView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Photo Section with Status & Rating overlays
+              // Photo Section replacement (using icon/placeholder as image is not in API)
               Stack(
                 children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(18),
-                    child: Image.network(
-                      property.imageUrl ?? 'https://via.placeholder.com/300',
-                      height: 150,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                      errorBuilder:
-                          (context, error, stackTrace) => Container(
-                            height: 150,
-                            color: Colors.grey[200],
-                            child: const Icon(
-                              Icons.broken_image,
-                              size: 40,
-                              color: Colors.grey,
-                            ),
-                          ),
+                  Container(
+                    height: 150,
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: theme.primaryColor.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(18),
                     ),
-                  ),
-                  // Rating Badge (Top Right)
-                  Positioned(
-                    top: 10,
-                    right: 10,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.7),
-                        borderRadius: BorderRadius.circular(15),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.star, color: Colors.amber, size: 14),
-                          const SizedBox(width: 4),
-                          Text(
-                            property.rating.toString(),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 11,
-                            ),
-                          ),
-                        ],
+                    child: Center(
+                      child: Icon(
+                        property.type.toLowerCase() == 'pg' 
+                            ? Icons.business_rounded 
+                            : Icons.home_rounded,
+                        size: 50,
+                        color: theme.primaryColor.withValues(alpha: 0.5),
                       ),
                     ),
                   ),
-                  // Status Badge (Bottom Right)
+                  // Type Badge (Bottom Right)
                   Positioned(
                     bottom: 10,
                     right: 10,
@@ -411,9 +434,9 @@ class _HomeViewState extends State<HomeView> {
                         ],
                       ),
                       child: Text(
-                        isOccupied ? 'Occupied' : 'Empty',
+                        property.type.toUpperCase(),
                         style: TextStyle(
-                          color: statusColor,
+                          color: theme.primaryColor,
                           fontWeight: FontWeight.bold,
                           fontSize: 10,
                         ),
@@ -434,25 +457,22 @@ class _HomeViewState extends State<HomeView> {
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 16,
-                        color:
-                            theme.brightness == Brightness.dark
-                                ? Colors.white
-                                : Colors.black87,
+                        color: isDark ? Colors.white : Colors.black87,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      '₹${property.price}/mo',
+                      property.description,
                       style: TextStyle(
-                        color:
-                            theme.brightness == Brightness.dark
-                                ? Colors.white.withValues(alpha: 0.9)
-                                : Colors.black,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 15,
+                        color: isDark 
+                            ? Colors.white.withValues(alpha: 0.7) 
+                            : Colors.grey[600],
+                        fontSize: 13,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 8),
                     // Address at the bottom
@@ -466,12 +486,11 @@ class _HomeViewState extends State<HomeView> {
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
-                            property.location,
+                            property.address,
                             style: TextStyle(
-                              color:
-                                  theme.brightness == Brightness.dark
-                                      ? Colors.white.withValues(alpha: 0.6)
-                                      : Colors.grey[600],
+                              color: isDark
+                                  ? Colors.white.withValues(alpha: 0.5)
+                                  : Colors.grey[600],
                               fontSize: 12,
                             ),
                             maxLines: 1,

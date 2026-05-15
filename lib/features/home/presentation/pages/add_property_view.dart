@@ -1,21 +1,28 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../widgets/text_field/primary_text_field.dart';
 import '../../../../widgets/buttons/primary_button.dart';
 import '../../../../core/widgets/honeycomb_background.dart';
+import '../cubit/home_cubit.dart';
+import '../../../../utils/ui_utils.dart';
 
-class AddPGView extends StatefulWidget {
-  const AddPGView({super.key});
+class AddPropertyView extends StatefulWidget {
+  const AddPropertyView({super.key});
 
   @override
-  State<AddPGView> createState() => _AddPGViewState();
+  State<AddPropertyView> createState() => _AddPropertyViewState();
 }
 
-class _AddPGViewState extends State<AddPGView> {
+class _AddPropertyViewState extends State<AddPropertyView> {
   final _nameController = TextEditingController();
   final _locationController = TextEditingController();
+  final _descriptionController = TextEditingController();
   final _availableFromController = TextEditingController();
   final _rentController = TextEditingController();
   final _maintenanceController = TextEditingController();
+
+  String _selectedPropertyType = 'pg';
+  final List<String> _propertyTypes = ['pg', 'flat', 'house', 'commercial'];
 
   String _selectedTenantType = 'Coliving'; // Default selection
   final List<String> _tenantTypes = [
@@ -29,6 +36,7 @@ class _AddPGViewState extends State<AddPGView> {
   void dispose() {
     _nameController.dispose();
     _locationController.dispose();
+    _descriptionController.dispose();
     _availableFromController.dispose();
     _rentController.dispose();
     _maintenanceController.dispose();
@@ -80,7 +88,7 @@ class _AddPGViewState extends State<AddPGView> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Add New PG'),
+        title: const Text('Add New Property'),
         centerTitle: true,
         elevation: 0,
         backgroundColor: Colors.transparent, // Follows system theme
@@ -126,9 +134,58 @@ class _AddPGViewState extends State<AddPGView> {
               const SizedBox(height: 16),
               PrimaryTextField(
                 controller: _locationController,
-                labelText: 'Location / Area',
-                hintText: 'e.g. Koramangala, Bengaluru',
+                labelText: 'Address',
+                hintText: 'Full address of the property',
                 prefixIcon: Icons.location_on_outlined,
+              ),
+              const SizedBox(height: 16),
+              PrimaryTextField(
+                controller: _descriptionController,
+                labelText: 'Description',
+                hintText: 'Describe your property...',
+                prefixIcon: Icons.description_outlined,
+                maxLines: 3,
+              ),
+              const SizedBox(height: 16),
+
+              // Property Type Dropdown
+              DropdownButtonFormField<String>(
+                value: _selectedPropertyType,
+                decoration: InputDecoration(
+                  labelText: 'Property Type',
+                  prefixIcon: const Icon(Icons.business_center_outlined),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(
+                      color: isDark ? Colors.grey.shade800 : Colors.grey.shade300,
+                    ),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(
+                      color: isDark ? Colors.grey.shade800 : Colors.grey.shade300,
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: theme.primaryColor, width: 2),
+                  ),
+                  filled: true,
+                  fillColor: isDark ? theme.colorScheme.surface : Colors.grey.shade50,
+                ),
+                dropdownColor: theme.scaffoldBackgroundColor,
+                style: theme.textTheme.bodyLarge,
+                items: _propertyTypes.map((String type) {
+                  return DropdownMenuItem<String>(
+                    value: type,
+                    child: Text(type.toUpperCase()),
+                  );
+                }).toList(),
+                onChanged: (String? newValue) {
+                  setState(() {
+                    _selectedPropertyType = newValue!;
+                  });
+                },
               ),
               const SizedBox(height: 16),
 
@@ -223,13 +280,39 @@ class _AddPGViewState extends State<AddPGView> {
               const SizedBox(height: 48),
 
               // Submit Button
-              PrimaryButton(
-                text: 'Save Property',
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Property added successfully! (Mock)'),
-                    ),
+              BlocConsumer<HomeCubit, HomeState>(
+                listener: (context, state) {
+                  if (state is PropertyAdded) {
+                    UIUtils.showSuccessSnackBar(context, 'Property added successfully!');
+                    _nameController.clear();
+                    _locationController.clear();
+                    _descriptionController.clear();
+                    _availableFromController.clear();
+                    _rentController.clear();
+                    _maintenanceController.clear();
+                  } else if (state is HomeError) {
+                    UIUtils.showErrorDialog(context, title: 'Error', message: state.message);
+                  }
+                },
+                builder: (context, state) {
+                  return PrimaryButton(
+                    isLoading: state is HomeLoading,
+                    text: 'Save Property',
+                    onPressed: () {
+                      if (_nameController.text.isEmpty || _locationController.text.isEmpty) {
+                        UIUtils.showErrorDialog(context, title: 'Validation Error', message: 'Name and Address are required');
+                        return;
+                      }
+
+                      context.read<HomeCubit>().addProperty(
+                        name: _nameController.text,
+                        type: _selectedPropertyType,
+                        description: _descriptionController.text,
+                        address: _locationController.text,
+                        ownerId: '732a0798-3452-409b-baa1-a0b0dfbbd0fa', // Temporary ID
+                        managerId: '732a0798-3452-409b-baa1-a0b0dfbbd0fa', // Temporary ID
+                      );
+                    },
                   );
                 },
               ),

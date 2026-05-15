@@ -10,6 +10,7 @@ import 'package:pghive/features/home/presentation/routes/home_routes.dart';
 import 'package:pghive/features/home/presentation/routes/property_details_routes.dart';
 import 'package:pghive/features/splash/presentation/routes/splash_routes.dart';
 import 'package:pghive/features/profile/presentation/routes/profile_routes.dart';
+import 'package:pghive/features/units/presentation/routes/unit_routes.dart';
 
 // --- Global Registry (Replaces the "part" directive pattern but keeps structure) ---
 class AppRoutes {
@@ -45,61 +46,39 @@ class AppRouter {
       final authState = authBloc.state;
       final currentPath = state.uri.path;
 
-      // ignore: avoid_print
-      print('Router Check: path=$currentPath, state=$authState');
-
-      // Determine if the current route is protected or public
       final isLogin = currentPath == AppRoutes.login.path;
       final isSignup = currentPath == AppRoutes.signup.path;
       final isForgotPassword = currentPath == AppRoutes.forgotPassword.path;
       final isSplash = currentPath == AppRoutes.splash.path;
-
-      // Define what routes require authentication
-      // In this model, we can check the path against our known protected routes
-      // Or use a simpler logic: Any route NOT in (Splash, Login, Signup) is protected.
       final isPublicRoute = isLogin || isSignup || isSplash || isForgotPassword;
 
 
-      // --- 1. Loading / Initial State ---
-      if (authState is AuthInitial) {
-        // Only force redirect to splash on app start (AuthInitial)
-        if (!isSplash) {
-          return AppRoutes.splash.path;
-        }
-        return null; // Stay on splash
-      }
 
-      // If we are currently loading (like after clicking login), do not redirect.
-      // Let the UI handle the loading spinner in place.
-      if (authState is AuthLoading) {
-        return null;
+      // --- 1. Initial / Loading States ---
+      if (authState is AuthInitial || authState is AuthLoading) {
+        return null; // Stay on current path while loading (usually splash)
       }
 
       final isAuthenticated = authState is AuthAuthenticated;
 
       // --- 2. Unauthenticated User ---
       if (!isAuthenticated) {
-        // If on Splash, go to Login
-        if (isSplash) {
+        // If on Splash or trying to access a protected route, go to Login
+        if (isSplash || !isPublicRoute) {
           return AppRoutes.login.path;
         }
-
-        // If trying to access a protected route (i.e., NOT public), redirect to Login
-        if (!isPublicRoute) {
-          return AppRoutes.login.path;
-          // You could also save the intended location to redirect back after login
-          // queryParams: {'next': currentPath}
-        }
-        return null; // Details: Stay on Login/Signup
+        return null; // Stay on Login/Signup/ForgotPassword
       }
 
       // --- 3. Authenticated User ---
       if (isAuthenticated) {
-        // If user is logged in but on a public-only route (Login/Signup/Splash), redirect to Home
+        // Every time we are authenticated and on a public-only page (Splash, Login, etc.),
+        // we MUST go to Home. This fixes the issue of redirecting back to Profile 
+        // after logging out and logging back in.
         if (isPublicRoute) {
           return AppRoutes.home.path;
         }
-        return null; // Allow access to protected routes
+        return null; // Allow staying on protected routes (Profile, PropertyDetails, etc.)
       }
 
       return null;
@@ -114,6 +93,7 @@ class AppRouter {
       HomeRoutes.router(),
       PropertyDetailsRoutes.router(),
       ProfileRoutes.router(),
+      ...UnitRoutes.routers(),
     ],
   );
 }

@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../domain/models/property_model.dart';
+import '../../domain/repositories/property_repository.dart';
 
 // --- State ---
 abstract class HomeState extends Equatable {
@@ -29,108 +30,127 @@ class HomeError extends HomeState {
   List<Object> get props => [message];
 }
 
+class PropertyAdded extends HomeState {
+  final PropertyModel property;
+  const PropertyAdded(this.property);
+
+  @override
+  List<Object> get props => [property];
+}
+
+class PropertyUpdated extends HomeState {
+  final PropertyModel property;
+  const PropertyUpdated(this.property);
+
+  @override
+  List<Object> get props => [property];
+}
+
+class PropertyDeleted extends HomeState {}
+
 // --- Cubit ---
 class HomeCubit extends Cubit<HomeState> {
-  final List<PropertyModel> _properties = [];
+  final PropertyRepository propertyRepository;
+  List<PropertyModel> _properties = [];
 
-  HomeCubit() : super(HomeInitial());
+  HomeCubit({required this.propertyRepository}) : super(HomeInitial());
 
   Future<void> loadProperties() async {
-    if (_properties.isNotEmpty) {
-      emit(HomeLoaded(List.from(_properties)));
-      return;
-    }
-
     emit(HomeLoading());
-    try {
-      await Future.delayed(const Duration(seconds: 1)); // Simulate API
+    final result = await propertyRepository.fetchProperties();
 
-      final mockProperties = [
-        const PropertyModel(
-          id: 1,
-          name: 'Balaji PG',
-          status: 'occupied',
-          area: 'Koramangala',
-          city: 'Bengaluru',
-          countryCode: 'IN',
-          price: 12000,
-          rating: 4.5,
-          imageUrl:
-              'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?q=80&w=2070&auto=format&fit=crop',
-          emptyOnDate: '2026-03-15',
-        ),
-        const PropertyModel(
-          id: 2,
-          name: 'Sunrise Pg',
-          status: 'empty',
-          area: 'HSR Layout',
-          city: 'Bengaluru',
-          countryCode: 'IN',
-          price: 8500,
-          rating: 3.8,
-          imageUrl:
-              'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?q=80&w=2071&auto=format&fit=crop',
-          emptyOnDate: '',
-        ),
-        const PropertyModel(
-          id: 3,
-          name: 'City Lights',
-          status: 'occupied',
-          area: 'Andheri West',
-          city: 'Mumbai',
-          countryCode: 'IN',
-          price: 15000,
-          rating: 4.2,
-          imageUrl:
-              'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?q=80&w=1980&auto=format&fit=crop',
-          emptyOnDate: '2026-04-01',
-        ),
-        const PropertyModel(
-          id: 4,
-          name: 'Green View',
-          status: 'empty',
-          area: 'Vasant Kunj',
-          city: 'New Delhi',
-          countryCode: 'IN',
-          price: 9000,
-          rating: 4.0,
-          imageUrl:
-              'https://images.unsplash.com/photo-1493809842364-78817add7ffb?q=80&w=2070&auto=format&fit=crop',
-          emptyOnDate: '',
-        ),
-        const PropertyModel(
-          id: 5,
-          name: 'Comfort Stay',
-          status: 'occupied',
-          area: 'Gachibowli',
-          city: 'Hyderabad',
-          countryCode: 'IN',
-          price: 11000,
-          rating: 4.7,
-          imageUrl:
-              'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?q=80&w=2070&auto=format&fit=crop',
-          emptyOnDate: '2026-05-10',
-        ),
-      ];
+    result.fold(
+      (failure) => emit(HomeError(failure)),
+      (properties) {
+        _properties = properties;
+        emit(HomeLoaded(List.from(_properties)));
+      },
+    );
+  }
 
-      _properties.addAll(mockProperties);
-      emit(HomeLoaded(List.from(_properties)));
-    } catch (e) {
-      emit(HomeError(e.toString()));
-    }
+  Future<void> addProperty({
+    required String name,
+    required String type,
+    required String description,
+    required String address,
+    required String ownerId,
+    required String managerId,
+  }) async {
+    emit(HomeLoading());
+    final result = await propertyRepository.createProperty(
+      name: name,
+      type: type,
+      description: description,
+      address: address,
+      ownerId: ownerId,
+      managerId: managerId,
+    );
+
+    result.fold(
+      (failure) {
+        emit(HomeError(failure));
+        // Reload properties to restore state after error
+        emit(HomeLoaded(List.from(_properties)));
+      },
+      (newProperty) {
+        _properties.add(newProperty);
+        emit(PropertyAdded(newProperty));
+        emit(HomeLoaded(List.from(_properties)));
+      },
+    );
   }
 
   void updateProperty(PropertyModel updatedProperty) {
     final index = _properties.indexWhere((p) => p.id == updatedProperty.id);
     if (index != -1) {
       _properties[index] = updatedProperty;
+      // We don't emit HomeLoaded here because we want to distinguish between 
+      // internal updates and server-confirmed updates if needed.
+      // But for local state consistency, we should emit something.
       emit(HomeLoaded(List.from(_properties)));
     }
   }
 
-  void deleteProperty(int id) {
-    _properties.removeWhere((p) => p.id == id);
-    emit(HomeLoaded(List.from(_properties)));
+  Future<void> loadPropertyDetails(String id) async {
+    final result = await propertyRepository.fetchPropertyDetails(id);
+    result.fold(
+      (failure) => emit(HomeError(failure)),
+      (property) {
+        updateProperty(property);
+      },
+    );
+  }
+
+  Future<void> updatePropertyOnServer(String id, Map<String, dynamic> data) async {
+    emit(HomeLoading());
+    final result = await propertyRepository.updateProperty(id, data);
+    result.fold(
+      (failure) {
+        emit(HomeError(failure));
+        emit(HomeLoaded(List.from(_properties)));
+      },
+      (updatedProperty) {
+        updateProperty(updatedProperty);
+        emit(PropertyUpdated(updatedProperty));
+        emit(HomeLoaded(List.from(_properties)));
+      },
+    );
+  }
+
+  Future<void> deleteProperty(String id) async {
+    emit(HomeLoading());
+    final result = await propertyRepository.deleteProperty(id);
+    result.fold(
+      (failure) {
+        emit(HomeError(failure));
+        emit(HomeLoaded(List.from(_properties)));
+      },
+      (_) {
+        _properties.removeWhere((p) => p.id == id);
+        emit(PropertyDeleted());
+        emit(HomeLoaded(List.from(_properties)));
+      },
+    );
   }
 }
 

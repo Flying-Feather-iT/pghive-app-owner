@@ -10,10 +10,18 @@ import 'package:pghive/core/bloc/theme_cubit.dart';
 import 'package:pghive/features/profile/presentation/cubit/profile_cubit.dart';
 import 'package:pghive/features/auth/domain/repositories/auth_repository.dart';
 import 'package:pghive/features/auth/data/repositories/auth_repository_impl.dart';
+import 'package:pghive/features/home/domain/repositories/property_repository.dart';
+import 'package:pghive/features/home/data/repositories/property_repository_impl.dart';
+
+import 'package:pghive/features/units/domain/repositories/unit_repository.dart';
+import 'package:pghive/features/units/data/repositories/unit_repository_impl.dart';
+import 'package:pghive/features/units/presentation/cubit/unit_cubit.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   final AuthRepository authRepository = AuthRepositoryImpl();
+  final PropertyRepository propertyRepository = PropertyRepositoryImpl();
+  final UnitRepository unitRepository = UnitRepositoryImpl();
   final authBloc = AuthBloc(authRepository: authRepository)..add(AuthCheckRequested());
 
   runApp(
@@ -21,7 +29,14 @@ void main() {
       providers: [
         BlocProvider.value(value: authBloc),
         BlocProvider<HomeCubit>(
-          create: (context) => HomeCubit()..loadProperties(),
+          create: (context) => HomeCubit(
+            propertyRepository: propertyRepository,
+          )..loadProperties(),
+        ),
+        BlocProvider<UnitCubit>(
+          create: (context) => UnitCubit(
+            unitRepository: unitRepository,
+          ),
         ),
         BlocProvider<BottomNavBloc>(
           create: (context) => BottomNavBloc(),

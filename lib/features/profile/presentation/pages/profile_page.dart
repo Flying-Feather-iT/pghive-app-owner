@@ -189,6 +189,7 @@ class ProfilePage extends StatelessWidget {
                     width: double.infinity,
                     child: OutlinedButton.icon(
                       onPressed: () {
+                        context.go('/login');
                         context.read<AuthBloc>().add(AuthLogoutRequested());
                       },
                       icon: const Icon(Icons.logout, color: Colors.red),

@@ -34,9 +34,7 @@ class _SignupPageState extends State<SignupPage> {
   Widget build(BuildContext context) {
     return BlocConsumer<AuthBloc, AuthState>(
       listener: (context, state) {
-        if (state is AuthAuthenticated) {
-          context.go('/home');
-        } else if (state is AuthFailure) {
+        if (state is AuthFailure) {
           UIUtils.showErrorDialog(
             context,
             title: 'Registration Error',

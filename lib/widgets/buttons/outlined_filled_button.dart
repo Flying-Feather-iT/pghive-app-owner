@@ -42,8 +42,8 @@ class OutlinedFilledButton extends StatelessWidget {
             text,
             style: TextStyle(
               color: textColor,
-              fontWeight: FontWeight.w500,
-              fontSize: 14,
+              fontWeight: fontWeight,
+              fontSize: fontSize,
             ),
           ),
         ),
